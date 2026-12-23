@@ -68,6 +68,75 @@
         info: {},
         history: {}
     };
+    const events = new window.SystemMapEvents();
+    const t = (text) => window.pytopI18n?.t(text) || text;
+    const exportBtn = document.getElementById('smap-export');
+    const eventPanel = document.createElement('section');
+    eventPanel.className = 'smap-events';
+    eventPanel.setAttribute('aria-label', t('Olay geçmişi'));
+    const eventHead = document.createElement('div');
+    eventHead.className = 'smap-panel-head';
+    const eventTitle = document.createElement('h2');
+    eventTitle.textContent = t('Olay geçmişi');
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'smap-btn';
+    clearBtn.textContent = t('Geçmişi temizle');
+    eventHead.append(eventTitle, clearBtn);
+    const eventNote = document.createElement('p');
+    eventNote.textContent = t('Son 50 durum değişikliği bu oturumda tutulur. Sayfa yenilenince silinir.');
+    const eventList = document.createElement('ol');
+    eventPanel.append(eventHead, eventNote, eventList);
+    view.append(eventPanel);
+
+    function renderEvents() {
+        clearBtn.disabled = events.entries.length === 0;
+        eventList.replaceChildren(...events.entries.map((entry) => {
+            const row = el('li');
+            const button = el('button');
+            button.type = 'button';
+            button.className = `smap-event is-${entry.status}`;
+            const time = el('time', new Date(entry.timestamp).toLocaleTimeString(document.documentElement.lang));
+            time.dateTime = new Date(entry.timestamp).toISOString();
+            button.append(time, el('strong', t(entry.title)),
+                el('span', t(entry.recovered ? 'Normale döndü' : entry.status === 'crit' ? 'Kritik' : 'Yüksek')),
+                el('span', entry.value));
+            button.addEventListener('click', () => {
+                state.selected = entry.key;
+                renderSelection();
+                nodes[entry.key]?.focus({ preventScroll: true });
+            });
+            row.append(button);
+            return row;
+        }));
+        if (!events.entries.length) eventList.append(el('li', t('Henüz bir durum değişikliği yok.'), 'smap-empty'));
+    }
+    clearBtn.addEventListener('click', () => { events.clear(); renderEvents(); });
+    function renderConnection() {
+        const stale = !!state.lastStatsAt && Date.now() - state.lastStatsAt > 30000;
+        const label = state.paused ? 'DURAKLATILDI' : state.failed || stale ? 'VERİ GÜNCEL DEĞİL' : !state.stats ? 'VERİ BEKLENİYOR' : 'CANLI';
+        document.getElementById('smap-live-label').textContent = t(label);
+        document.getElementById('smap-meta').textContent = `${Object.keys(nodes).length} · ${t(label)}`;
+        view.classList.toggle('is-stale', !state.paused && (!!state.failed || stale));
+        const hub = nodes.host.querySelector('.smap-hub-sub');
+        if (hub) hub.textContent = t(label === 'CANLI' ? 'Bu makine · çevrimiçi' : label);
+        nodes.host.setAttribute('aria-label', `${state.info.host?.title || 'Host'}: ${t(label)}`);
+    }
+    exportBtn.addEventListener('click', () => {
+        if (!state.stats) return;
+        const snapshot = { schema_version: 1, exported_at: new Date().toISOString(),
+            sampled_at: new Date(state.lastStatsAt).toISOString(), paused: state.paused,
+            stale: !!state.failed || Date.now() - state.lastStatsAt > 30000,
+            nodes: state.info, history: state.history, events: events.entries };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+        const link = el('a');
+        link.href = url;
+        link.download = `pytop-system-map-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
 
     // ------------------------------------------------------------------ helpers
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -300,6 +369,8 @@
         state.info = buildInfo();
         renderNodes();
         renderSelection();
+        renderConnection();
+        renderEvents();
     }
 
     // ------------------------------------------------------------------- data
@@ -317,7 +388,15 @@
         const info = buildInfo();
         Object.entries(info).forEach(([key, m]) => pushHistory(key, m.metric));
         state.lastStatsAt = Date.now();
+        state.failed = false;
+        state.info = info;
+        events.observe(info, state.lastStatsAt);
+        exportBtn.disabled = false;
         if (state.active) render();
+    });
+    window.addEventListener('pytop:stats-error', () => {
+        state.failed = true;
+        if (state.active) renderConnection();
     });
 
     // İşlem listesi de app.js'in mevcut /api/processes çağrısından gelir.
@@ -333,12 +412,14 @@
     let dockerInFlight = false;
     let lastMemFetch = 0;
     async function poll() {
+        if (state.active) renderConnection();
         if (!state.active || state.paused || document.hidden) return;
         // Bellek sıralaması yalnızca Bellek düğümü seçiliyken ve seyrek olarak sunucudan istenir.
         if (state.selected === 'mem' && !memInFlight && Date.now() - lastMemFetch > DOCKER_REFRESH_MS) {
             memInFlight = true;
             fetchJSON('/api/processes?sort=rss&order=desc&limit=5')
                 .then((rows) => {
+                    if (state.paused) return;
                     if (Array.isArray(rows)) { state.topMem = rows.slice(0, 5); state.memFromServer = true; }
                     if (state.active && state.stats) render();
                 })
@@ -348,8 +429,8 @@
         if (!dockerInFlight && Date.now() - state.lastDockerFetch > DOCKER_REFRESH_MS) {
             dockerInFlight = true;
             fetchJSON('/api/docker/containers')
-                .then((d) => { state.docker = d; })
-                .catch(() => { state.docker = { status: 'Erişilemiyor', containers: [], summary: {} }; })
+                .then((d) => { if (!state.paused) state.docker = d; })
+                .catch(() => { if (!state.paused) state.docker = { status: 'Erişilemiyor', containers: [], summary: {} }; })
                 .finally(() => {
                     dockerInFlight = false;
                     state.lastDockerFetch = Date.now();
@@ -439,6 +520,7 @@
         view.classList.toggle('is-paused', state.paused);
         document.getElementById('smap-live-label').textContent = state.paused ? 'DURAKLATILDI' : 'CANLI';
         renderNodes();
+        renderConnection();
         if (!state.paused) poll();
     });
 

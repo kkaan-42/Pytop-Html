@@ -566,6 +566,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             liveText.textContent = 'ERR';
             liveBadge.style.opacity = '0.5';
+            window.dispatchEvent(new CustomEvent('pytop:stats-error'));
         }
     }
 

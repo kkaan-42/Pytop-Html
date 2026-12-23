@@ -1,4 +1,21 @@
 /* pyTOP Pro — Canlı Sistem Haritası */
+.smap-events { border: 1px solid #29383c; border-radius: 12px; background: #11191c; overflow: hidden; }
+.smap-events h2 { margin: 0; font-size: 14px; }
+.smap-events p, .smap-empty { padding: 12px 16px; color: #9aaba5; margin: 0; }
+.smap-events ol { list-style: none; padding: 0; margin: 0; max-height: 280px; overflow: auto; }
+.smap-event { width: 100%; display: grid; grid-template-columns: 90px 1fr 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; background: transparent; border: 0; border-top: 1px solid #29383c; color: #dce5e1; font: inherit; text-align: left; cursor: pointer; }
+.smap-event:hover { background: #1d2a26; }
+.smap-event time { color: #9aaba5; font-size: 11px; }
+.smap-event.is-warn strong { color: #f5b45a; }
+.smap-event.is-crit strong { color: #f87171; }
+.smap-event.is-ok strong { color: #77d5a7; }
+.smap-btn:disabled { opacity: .45; cursor: default; }
+.smap-view.is-stale .smap-live-dot { background: #f87171; box-shadow: none; }
+.smap-view.is-stale .smap-link.flow { animation-play-state: paused; }
+:root[data-theme="graphite"] .smap-events { background: #1a1a1d; border-color: #333337; }
+:root[data-theme="graphite"] .smap-event { border-color: #333337; }
+:root[data-theme="graphite"] .smap-event:hover { background: #2e2e33; }
+@media (max-width: 560px) { .smap-event { grid-template-columns: 70px 1fr; gap: 6px; } }
 body.smap-active .terminal-root > :not(.top-bar):not(#system-map-view):not(.alert-banner):not(.bottom-fkeys) { display: none !important; }
 .smap-view[hidden] { display: none !important; }
 .smap-view { display: flex; flex-direction: column; gap: 16px; padding-top: 6px; color: #dce5e1; font-family: Inter, system-ui, sans-serif; font-size: 13px; }

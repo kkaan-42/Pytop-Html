@@ -52,6 +52,14 @@
 
     // ------------------------------------------------------------------ sözlük
     const PAIRS = [
+        ['Olay geçmişi', 'Event history'],
+        ['Geçmişi temizle', 'Clear history'],
+        ['Son 50 durum değişikliği bu oturumda tutulur. Sayfa yenilenince silinir.', 'The last 50 status changes are kept for this session. Reloading clears them.'],
+        ['Henüz bir durum değişikliği yok.', 'No status changes yet.'],
+        ['Normale döndü', 'Recovered'],
+        ['JSON indir', 'Download JSON'],
+        ['VERİ GÜNCEL DEĞİL', 'DATA OUT OF DATE'],
+        ['VERİ BEKLENİYOR', 'WAITING FOR DATA'],
         // Genel
         ['pyTOP Pro • Sistem Genel Bakışı', 'pyTOP Pro • System Overview'],
         ['Ana gezinme', 'Main navigation'],

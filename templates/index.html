@@ -149,6 +149,7 @@
                         <button type="button" data-smap-filter="processes" aria-pressed="false">İşlemler</button>
                         <button type="button" data-smap-filter="docker" aria-pressed="false">Docker</button>
                     </div>
+                    <button type="button" class="smap-btn" id="smap-export" disabled>JSON indir</button>
                     <button type="button" class="smap-btn" id="smap-pause" aria-pressed="false">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg><span>Duraklat</span>
                     </button>
@@ -1278,6 +1279,7 @@
 
 
     <script src="{{ url_for('static', filename='app.js') }}?v={{ sys.cache_bust }}"></script>
+    <script src="{{ url_for('static', filename='system-map-events.js') }}?v={{ sys.cache_bust }}"></script>
     <script src="{{ url_for('static', filename='system-map.js') }}?v={{ sys.cache_bust }}"></script>
     <script src="{{ url_for('static', filename='server-view.js') }}?v={{ sys.cache_bust }}"></script>
 </body>
